@@ -99,7 +99,21 @@ export function preview(G, atk, def) {
   const kill = dmg >= def.hp;
   const pushNote = atk.kind === 'bram' || atk.kind === 'mara'
     ? 'On a hit: shoves the target 1 tile away.' : '';
-  return { atk, def, hit, dmg, reasons, kill, pushNote };
+  // No counterattack rule: wardens reply on their own turn. Say whether
+  // this target can do that from where he stands, with his real odds.
+  let counter = '', counterKind = '';
+  if (atk.side === 'hero' && def.side === 'foe') {
+    if (kill) { counter = 'Kill — no reply on the warden turn.'; counterKind = 'safe'; }
+    else if (inRange(def, atk)) {
+      const back = preview(G, def, atk);
+      counter = `Reply: hits back ${back.hit}% · ${back.dmg} dmg, warden turn.`;
+      counterKind = 'risk';
+    } else {
+      counter = `Out of his range ${def.rMin}–${def.rMax}; he must move to reply.`;
+      counterKind = 'safe';
+    }
+  }
+  return { atk, def, hit, dmg, reasons, kill, pushNote, counter, counterKind };
 }
 
 export function hurt(G, unit, amount, cause) {

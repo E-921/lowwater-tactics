@@ -63,11 +63,13 @@ export function startMap(G, index, keepHp = true) {
   G.screen = 'battle';
   G.banner = `Map ${index + 1} of 3 — ${map.name}`; G.bannerT = 2.6;
   log(G, map.intro);
-  log(G, `Tide ${tideWord(G.tideNow)} now, ${tideWord(G.tideNext)} next round. Tiles marked ~ go deep.`);
+  log(G, `Tide ${tideWord(G.tideNow)} now, ${tideWord(G.tideNext)} next round.` +
+    (G.tideNext > G.tideNow ? ' Dashed tiles go deep at round end.'
+      : G.tideNext < G.tideNow ? ' Deep tiles ease at round end.' : ' The water holds.'));
   return G;
 }
 
-export const tideWord = (t) => ['low', 'rising', 'full'][t] || String(t);
+export const tideWord = (t) => ['low', 'half', 'full'][t] || String(t);
 export const heroes = (G) => G.units.filter((u) => u.side === 'hero' && u.alive);
 export const foes = (G) => G.units.filter((u) => u.side === 'foe' && u.alive);
 export const unitAt = (G, x, y) => G.units.find((u) => u.alive && u.x === x && u.y === y) || null;

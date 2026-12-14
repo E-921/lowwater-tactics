@@ -6,9 +6,9 @@ import { depthAt, willDrown, moveRange, attackTiles } from './rules.js';
 import { unitAt } from './state.js';
 
 const DRY = {
-  '~': ['#4a4234', '#574c3a'], 's': ['#7d6845', '#8c7550'], '.': ['#8a6f47', '#997c50'],
-  'r': ['#66763e', '#758549'], '=': ['#8a7a5c', '#99865f'], 'B': ['#7d5f3d', '#8d6c45'],
-  '#': ['#7c7f78', '#8b8e84'],
+  '~': ['#3d362a', '#463d30'], 's': ['#6b5838', '#796442'], '.': ['#9a7c4e', '#a98a58'],
+  'r': ['#57742f', '#64853a'], '=': ['#ab9568', '#bba273'], 'B': ['#8a683f', '#9a7648'],
+  '#': ['#92988e', '#a2a79c'],
 };
 
 function drawTile(ctx, G, x, y, t) {
@@ -73,8 +73,8 @@ function drawTile(ctx, G, x, y, t) {
   if (d >= 1) { // water: shallows show the ground, deep hides it
     const deep = d >= 3;
     const grad = ctx.createLinearGradient(px, py, px, py + TILE);
-    grad.addColorStop(0, deep ? 'rgba(16,62,84,0.96)' : 'rgba(52,128,146,0.33)');
-    grad.addColorStop(1, deep ? 'rgba(8,38,58,0.98)' : 'rgba(34,100,118,0.42)');
+    grad.addColorStop(0, deep ? 'rgba(13,58,84,0.97)' : 'rgba(38,122,152,0.48)');
+    grad.addColorStop(1, deep ? 'rgba(6,34,56,0.98)' : 'rgba(24,96,124,0.56)');
     ctx.fillStyle = grad; ctx.fillRect(px, py, TILE, TILE);
     ctx.strokeStyle = deep ? 'rgba(140,210,235,0.5)' : 'rgba(200,240,248,0.5)';
     ctx.lineWidth = 1.8;
@@ -118,8 +118,8 @@ function drawUnit(ctx, G, u, t) {
   // shadow + team ring
   ctx.fillStyle = 'rgba(0,0,0,0.35)';
   ctx.beginPath(); ctx.ellipse(cx, py + TILE - 8, 17, 6, 0, 0, 7); ctx.fill();
-  ctx.strokeStyle = foe ? RED : AMBER; ctx.lineWidth = 2.4;
-  ctx.beginPath(); ctx.ellipse(cx, py + TILE - 8, 17, 6, 0, 0, 7); ctx.stroke();
+  ctx.strokeStyle = foe ? RED : AMBER; ctx.lineWidth = 3.4;
+  ctx.beginPath(); ctx.ellipse(cx, py + TILE - 8, 20, 7, 0, 0, 7); ctx.stroke();
   const coat = u.flash > 0 ? '#f5e9d0' : u.coat;
   const dir = foe ? -1 : 1;
   // legs
@@ -212,18 +212,18 @@ function drawUnit(ctx, G, u, t) {
   }
   ctx.restore();
   // name + HP bar
-  ctx.font = 'bold 11px "Segoe UI", sans-serif'; ctx.textAlign = 'center';
+  ctx.font = 'bold 12px "Segoe UI", sans-serif'; ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(8,14,11,0.72)';
   const label = foe ? u.role.replace('man', '') : u.name;
-  const tw = ctx.measureText(label).width + 8;
-  ctx.fillRect(cx - tw / 2, py + 1, tw, 14);
+  const tw = ctx.measureText(label).width + 10;
+  ctx.fillRect(cx - tw / 2, py + 1, tw, 16);
   ctx.fillStyle = foe ? '#f0b8a0' : '#f6e7bd';
-  ctx.fillText(label, cx, py + 12);
-  const bw = 40, frac = Math.max(0, u.hp / u.maxHp);
+  ctx.fillText(label, cx, py + 13);
+  const bw = 44, frac = Math.max(0, u.hp / u.maxHp);
   ctx.fillStyle = 'rgba(8,14,11,0.8)'; ctx.fillRect(cx - bw / 2 - 1, py + TILE - 6, bw + 2, 6);
   ctx.fillStyle = frac > 0.5 ? '#7fc46a' : frac > 0.25 ? AMBER : RED;
   ctx.fillRect(cx - bw / 2, py + TILE - 5, bw * frac, 4);
-  ctx.fillStyle = INK; ctx.font = 'bold 10px "Segoe UI", sans-serif';
+  ctx.fillStyle = INK; ctx.font = 'bold 11px "Segoe UI", sans-serif';
   ctx.fillText(`${u.hp}`, cx + bw / 2 + 8, py + TILE - 1);
   if (u.mark > 0) {
     ctx.fillStyle = '#f0b8cd'; ctx.font = 'bold 15px Georgia, serif';
@@ -247,12 +247,14 @@ export function drawBoard(ctx, G, t) {
       for (const [key, v] of moveRange(G, sel)) {
         const [x, y] = key.split(',').map(Number);
         const [px, py] = tileXY(x, y);
-        ctx.fillStyle = willDrown(G, x, y) ? 'rgba(87,182,232,0.30)' : 'rgba(70,150,230,0.34)';
+        ctx.fillStyle = willDrown(G, x, y) ? 'rgba(87,182,232,0.38)' : 'rgba(64,146,232,0.44)';
         ctx.fillRect(px + 2, py + 2, TILE - 4, TILE - 4);
         ctx.strokeStyle = 'rgba(150,205,250,0.75)'; ctx.lineWidth = 1.6;
         ctx.strokeRect(px + 2, py + 2, TILE - 4, TILE - 4);
-        ctx.fillStyle = 'rgba(230,245,255,0.9)';
-        ctx.font = 'bold 11px "Segoe UI", sans-serif'; ctx.textAlign = 'left';
+        ctx.font = 'bold 13px "Segoe UI", sans-serif'; ctx.textAlign = 'left';
+        ctx.strokeStyle = 'rgba(8,20,32,0.9)'; ctx.lineWidth = 3.4;
+        ctx.strokeText(String(v.cost), px + 5, py + TILE - 6);
+        ctx.fillStyle = '#eaf6ff';
         ctx.fillText(String(v.cost), px + 5, py + TILE - 6);
       }
     }
@@ -291,15 +293,15 @@ export function drawBoard(ctx, G, t) {
   for (const u of sorted) drawUnit(ctx, G, u, t);
   // intent badges over wardens
   if (G.screen === 'battle') {
-    ctx.font = 'bold 10.5px "Segoe UI", sans-serif';
+    ctx.font = 'bold 11.5px "Segoe UI", sans-serif';
     for (const u of G.units.filter((u) => u.alive && u.side === 'foe' && u.intent)) {
       const [px, py] = tileXY(u.x, u.y);
       const w = ctx.measureText(u.intent).width + 10;
       ctx.fillStyle = 'rgba(60,18,12,0.88)';
-      ctx.beginPath(); ctx.roundRect(px + 2, py + 16, w, 15, 4); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(px + 2, py + 17, w, 17, 4); ctx.fill();
       ctx.strokeStyle = 'rgba(228,87,61,0.8)'; ctx.lineWidth = 1; ctx.stroke();
       ctx.fillStyle = '#ffd9c9'; ctx.textAlign = 'left';
-      ctx.fillText(u.intent, px + 7, py + 27);
+      ctx.fillText(u.intent, px + 7, py + 29);
     }
   }
   // hover / cursor

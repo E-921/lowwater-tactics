@@ -31,7 +31,7 @@ function tideMeter(ctx, G, x, y) {
   ctx.textAlign = 'left'; ctx.fillStyle = DIM; ctx.font = `bold 11px ${SANS}`;
   ctx.fillText('TIDE', x, y - 6);
   for (let i = 0; i < 3; i++) {
-    const level = i; // 0 low, 1 rising, 2 full
+    const level = i; // 0 low, 1 half, 2 full
     const filled = level <= G.tideNow;
     const next = level === G.tideNext;
     ctx.fillStyle = filled ? BLUE : '#22362c';
@@ -39,13 +39,17 @@ function tideMeter(ctx, G, x, y) {
     if (next) { ctx.strokeStyle = '#bfe6fa'; ctx.lineWidth = 2; ctx.stroke(); }
     ctx.fillStyle = filled ? '#0b2a3a' : FAINT;
     ctx.font = `bold 11px ${SANS}`; ctx.textAlign = 'center';
-    ctx.fillText(['low', 'rise', 'full'][i], x + i * 34 + 15, y + 12);
+    ctx.fillText(['low', 'half', 'full'][i], x + i * 34 + 15, y + 12);
   }
   ctx.textAlign = 'left'; ctx.fillStyle = '#bfe6fa'; ctx.font = `bold 13px ${SANS}`;
   const arrow = G.tideNext > G.tideNow ? '▲ rising' : G.tideNext < G.tideNow ? '▼ falling' : '— holding';
   ctx.fillText(`${tideWord(G.tideNow)} now · ${arrow} to ${tideWord(G.tideNext)}`, x + 110, y + 13);
   ctx.fillStyle = FAINT; ctx.font = `12px ${SANS}`;
-  ctx.fillText('dashed blue tiles go deep at round end (4 dmg)', x + 110, y + 30);
+  ctx.fillText(G.tideNext > G.tideNow
+    ? 'dashed blue tiles go deep at round end (4 dmg)'
+    : G.tideNext < G.tideNow
+      ? 'water drops at round end; deep tiles ease'
+      : 'water holds at round end', x + 110, y + 30);
 }
 
 function turnOrder(ctx, G) {
@@ -53,7 +57,7 @@ function turnOrder(ctx, G) {
   ctx.textAlign = 'left'; ctx.fillStyle = DIM; ctx.font = `bold 11px ${SANS}`;
   ctx.fillText(G.phase === 'enemy' ? 'WARDENS ACTING' : 'TURN ORDER — your five, then the wardens', 24, 30);
   order.forEach((u, i) => {
-    const x = 24 + i * 50, y = 38, w = 46, h = 40;
+    const x = 24 + i * 58, y = 38, w = 54, h = 42;
     const active = G.selected === u || G.activeUid === u.uid;
     ctx.fillStyle = u.side === 'hero' ? '#24382c' : '#3a241f';
     ctx.beginPath(); ctx.roundRect(x, y, w, h, 6); ctx.fill();
@@ -62,10 +66,17 @@ function turnOrder(ctx, G) {
     if (u.acted && u.side === 'hero') { ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(x, y, w, h); }
     ctx.fillStyle = u.coat; ctx.beginPath(); ctx.arc(x + 11, y + 15, 7, 0, 7); ctx.fill();
     ctx.strokeStyle = u.trim; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = INK; ctx.font = `bold 11px ${SANS}`; ctx.textAlign = 'left';
-    ctx.fillText(u.side === 'hero' ? u.name.slice(0,4) : u.role.replace('man', '').slice(0, 5), x + 20, y + 19);
-    ctx.fillStyle = DIM; ctx.font = `10.5px ${SANS}`;
-    ctx.fillText(`${u.hp}hp`, x + 5, y + 34);
+    ctx.fillStyle = INK; ctx.textAlign = 'left';
+    const short = { Cudgelman: 'Cudgel', Crossbowman: 'Cross', Hookman: 'Hook', 'Toll-captain': 'Captain' };
+    const chipName = u.side === 'hero' ? u.name : (short[u.role] || u.role);
+    let chipSize = 11.5;
+    ctx.font = `bold ${chipSize}px ${SANS}`;
+    while (ctx.measureText(chipName).width > w - 24 && chipSize > 8.5) {
+      chipSize -= 0.5; ctx.font = `bold ${chipSize}px ${SANS}`;
+    }
+    ctx.fillText(chipName, x + 20, y + 19);
+    ctx.fillStyle = DIM; ctx.font = `bold 11px ${SANS}`;
+    ctx.fillText(`${u.hp} hp`, x + 5, y + 35);
     ctx.fillStyle = u.side === 'hero' ? (u.acted ? FAINT : GREEN) : RED;
     ctx.beginPath(); ctx.arc(x + w - 8, y + 30, 3.4, 0, 7); ctx.fill();
   });
@@ -73,7 +84,7 @@ function turnOrder(ctx, G) {
 
 function previewPanel(ctx, G, y) {
   const p = G.preview;
-  ctx.fillStyle = '#2a1f14'; ctx.beginPath(); ctx.roundRect(PX, y, PW, 222, 9); ctx.fill();
+  ctx.fillStyle = '#2a1f14'; ctx.beginPath(); ctx.roundRect(PX, y, PW, 240, 9); ctx.fill();
   ctx.strokeStyle = AMBER; ctx.lineWidth = 2; ctx.stroke();
   ctx.textAlign = 'left';
   ctx.fillStyle = AMBER; ctx.font = `bold 12px ${SANS}`;
@@ -88,17 +99,22 @@ function previewPanel(ctx, G, y) {
   ctx.fillText(`${p.dmg}`, PX + 108, y + 88);
   ctx.font = `13px ${SANS}`; ctx.fillStyle = DIM;
   ctx.fillText(`damage · foe at ${p.def.hp} hp${p.kill ? ' — KILL' : ''}`, PX + 108, y + 106);
-  let ry = y + 120;
-  ctx.font = `13px ${SANS}`;
+  let ry = y + 121;
+  ctx.font = `bold 14px ${SANS}`;
   for (const r of p.reasons.slice(0, 3)) {
     ctx.fillStyle = r.good ? GREEN : '#f0a58e';
-    ctx.fillText(`${r.good ? '▲' : '▼'} ${r.text}`, PX + 14, ry); ry += 16;
+    ctx.fillText(`${r.good ? '▲' : '▼'} ${r.text}`, PX + 14, ry); ry += 17;
   }
   if (!p.reasons.length) { ctx.fillStyle = DIM; ctx.fillText('No cover, no height edge. Clean shot.', PX + 14, ry); ry += 17; }
-  if (p.pushNote) { ctx.fillStyle = BLUE; ctx.fillText(p.pushNote, PX + 14, ry); }
-  button(ctx, 'confirm', PX + 14, y + 222 - 48, 168, 36, 'Strike  ⏎', { hot: true });
-  button(ctx, 'cancel', PX + 194, y + 222 - 48, 130, 36, 'Hold  Esc');
-  return y + 222 + 12;
+  ctx.font = `bold 13px ${SANS}`;
+  if (p.pushNote) { ctx.fillStyle = BLUE; ctx.fillText(p.pushNote, PX + 14, ry); ry += 16; }
+  if (p.counter) {
+    ctx.fillStyle = p.counterKind === 'risk' ? '#f0a58e' : GREEN;
+    ctx.fillText(`${p.counterKind === 'risk' ? '⚠ ' : ''}${p.counter}`, PX + 14, ry);
+  }
+  button(ctx, 'confirm', PX + 14, y + 240 - 48, 168, 36, 'Strike  ⏎', { hot: true });
+  button(ctx, 'cancel', PX + 194, y + 240 - 48, 130, 36, 'Hold  Esc');
+  return y + 240 + 12;
 }
 
 function unitPanel(ctx, G, y) {
@@ -189,8 +205,8 @@ export function drawHud(ctx, G) {
   const forecast = [0, 1, 2, 3].map((i) => tideWord(G.map.tide[(G.round - 1 + i) % G.map.tide.length])).join(' → ');
   ctx.fillStyle = BLUE; ctx.font = `bold 12.5px ${SANS}`; ctx.textAlign = 'left';
   ctx.fillText(`Tide forecast: ${forecast}`, PX + 14, H - 68);
-  ctx.textAlign = 'left'; ctx.fillStyle = AMBER; ctx.font = `bold 17px ${SERIF}`;
-  ctx.fillText(`Objective: rout the ${G.map.foe} — ${foes(G).length} left on ${G.map.name}. Nobody has to drown, but the water is right there.`, BX, BY + BH + 34);
+  ctx.textAlign = 'left'; ctx.fillStyle = AMBER; ctx.font = `bold 18px ${SERIF}`;
+  ctx.fillText(`Objective: rout the ${G.map.foe} — ${foes(G).length} left on ${G.map.name}. The water is right there.`, BX, BY + BH + 34);
   ctx.fillStyle = DIM; ctx.font = `13px ${SANS}`;
   ctx.fillText('Blue = move (number = cost) · red edge = in range · ◆ marked · ⚓ pinned · reeds −20% to be hit · high stone +10% / +1 dmg', BX, BY + BH + 58);
   // bottom help strip
